@@ -214,6 +214,8 @@ pub enum FinishReason {
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum ReasoningEffort {
+    /// `disabled` is accepted as an alias of `none` when deserializing.
+    #[serde(alias = "disabled")]
     None,
     High,
     Medium,
@@ -436,5 +438,24 @@ impl FileUpload {
 impl Default for FileUpload {
     fn default() -> Self {
         Self::Bytes(FileUploadBytes::new(Bytes::new(), ""))
+    }
+}
+
+#[cfg(test)]
+mod reasoning_effort_tests {
+    use super::ReasoningEffort;
+
+    #[test]
+    fn disabled_is_an_alias_of_none() {
+        for raw in ["\"none\"", "\"disabled\""] {
+            let effort: ReasoningEffort = serde_json::from_str(raw).unwrap();
+            assert_eq!(effort, ReasoningEffort::None);
+        }
+    }
+
+    #[test]
+    fn none_still_serializes_as_none() {
+        let raw = serde_json::to_string(&ReasoningEffort::None).unwrap();
+        assert_eq!(raw, "\"none\"");
     }
 }
